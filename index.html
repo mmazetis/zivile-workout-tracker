@@ -6,11 +6,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Živilė Gym" />
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b1120" media="(prefers-color-scheme: dark)" />
   <title>Živilė's Workout Tracker</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     /* Lowest-specificity standalone iPhone Safari / GitHub Pages theme tokens (Auto Light & Dark) */
     :where(:root) {
+      color-scheme: light dark;
       --background: #f8fafc;
       --card: #ffffff;
       --border: #e2e8f0;
@@ -21,6 +24,10 @@
       --accent: #f1f5f9;
       --success: #16a34a;
       --warning: #d97706;
+      --paused-grad-mid: #fde68a;
+      --paused-grad-end: #ffffff;
+      --paused-btn-bg: #0f172a;
+      --paused-btn-fg: #fde047;
     }
     @media (prefers-color-scheme: dark) {
       :where(:root) {
@@ -34,6 +41,10 @@
         --accent: #1e293b;
         --success: #22c55e;
         --warning: #f59e0b;
+        --paused-grad-mid: #1c1917;
+        --paused-grad-end: #000000;
+        --paused-btn-bg: #fde047;
+        --paused-btn-fg: #0c0a09;
       }
     }
 
@@ -42,10 +53,12 @@
       margin: 0;
       padding: 0;
       height: auto;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
+      touch-action: manipulation;
     }
+    button, a, input { touch-action: manipulation; }
     button:active { transform: scale(0.97); }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .cv-card { content-visibility: auto; contain-intrinsic-size: auto 76px; }
     .card-expand { transition: border-color 180ms ease, box-shadow 180ms ease; }
     .safe-top { top: calc(1rem + env(safe-area-inset-top, 0px)); }
     .safe-bottom-nav { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
@@ -153,6 +166,33 @@
       transform-origin: 50% 25%;
       animation: lockTapJiggle 480ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
     }
+    @keyframes pausedGradientFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .paused-flow-bg {
+      background: linear-gradient(118deg, #fde047 0%, #facc15 34%, #f59e0b 52%, var(--paused-grad-mid) 76%, var(--paused-grad-end) 100%);
+      background-size: 170% 170%;
+      animation: pausedGradientFlow 3.6s ease-in-out infinite;
+    }
+    @keyframes iconSwapFlip {
+      0% { transform: scale(0.35) rotate(-90deg); opacity: 0; }
+      65% { transform: scale(1.18) rotate(8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .animate-icon-swap {
+      display: inline-flex;
+      animation: iconSwapFlip 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
@@ -184,7 +224,7 @@
   </div>
 
   <!-- Pre-Start Parking Check Modal -->
-  <div id="parking-check-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-xs px-4">
+  <div id="parking-check-modal" role="dialog" aria-modal="true" aria-label="Pre-start parking check" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-xs px-4">
     <div class="max-w-[340px] w-full max-h-[90dvh] overflow-y-auto rounded-3xl bg-[var(--card)] border border-[var(--border)] p-5 shadow-2xl space-y-4 animate-pop">
       <div class="flex items-start gap-3">
         <div class="w-11 h-11 rounded-2xl bg-sky-500/15 text-sky-500 flex items-center justify-center text-xl font-bold shrink-0">🅿️</div>
@@ -205,7 +245,7 @@
   </div>
 
   <!-- Finish Early Confirmation Modal -->
-  <div id="confirm-early-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-xs px-4">
+  <div id="confirm-early-modal" role="dialog" aria-modal="true" aria-label="Finish workout early confirmation" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-xs px-4">
     <div class="max-w-[340px] w-full max-h-[90dvh] overflow-y-auto rounded-3xl bg-[var(--card)] border border-[var(--border)] p-5 shadow-2xl space-y-4 animate-pop">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-2xl bg-[var(--warning)]/15 text-[var(--warning)] flex items-center justify-center text-lg shrink-0">⚠️</div>
@@ -226,7 +266,7 @@
   </div>
 
   <!-- Clear / Reset Confirmation Modal -->
-  <div id="confirm-action-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-xs px-4">
+  <div id="confirm-action-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-action-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-xs px-4">
     <div class="max-w-[340px] w-full max-h-[90dvh] overflow-y-auto rounded-3xl bg-[var(--card)] border border-[var(--border)] p-5 shadow-2xl space-y-4 animate-pop">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center text-lg shrink-0">🗑️</div>
@@ -263,7 +303,7 @@
   </div>
 
   <!-- Smart Stale-Session Recovery Modal -->
-  <div id="recover-session-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-xs px-4">
+  <div id="recover-session-modal" role="dialog" aria-modal="true" aria-label="Recover stale workout timer" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-xs px-4">
     <div class="max-w-[340px] w-full max-h-[90dvh] overflow-y-auto rounded-3xl bg-[var(--card)] border border-[var(--border)] p-5 shadow-2xl space-y-4 animate-pop">
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-2xl bg-[var(--primary)]/15 text-[var(--primary)] flex items-center justify-center text-lg shrink-0">⏱</div>
@@ -304,13 +344,13 @@
         <button onclick="finishFromBanner()" class="px-3 py-2 rounded-xl bg-[var(--success)] text-white text-xs font-bold shadow-xs">
           Finish 🎉
         </button>
-        <button onclick="dismissAllDoneBanner()" class="w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">✕</button>
+        <button onclick="dismissAllDoneBanner()" aria-label="Dismiss completion banner" class="w-8 h-8 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">✕</button>
       </div>
     </div>
   </div>
 
   <!-- Mystery Reward Unwrap & Reveal Modal -->
-  <div id="voucher-modal" onclick="closeVoucher()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-xs px-4 cursor-pointer">
+  <div id="voucher-modal" role="dialog" aria-modal="true" aria-labelledby="v-title" onclick="closeVoucher()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/65 backdrop-blur-xs px-4 cursor-pointer">
     <canvas id="reveal-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
     <div onclick="event.stopPropagation()" class="relative z-10 max-w-[336px] w-full max-h-[90dvh] overflow-y-auto rounded-3xl bg-[var(--card)] border-2 border-amber-400/70 p-6 text-center shadow-2xl animate-pop">
       <div id="v-unwrap-stage" class="hidden py-6 space-y-4">
@@ -1094,6 +1134,8 @@
       return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
+    let timerJustToggled = false;
+
     function toggleWorkoutTimer() {
       if (state.timerRunning) {
         state.timerElapsedSec = getElapsedSecondsFloat();
@@ -1111,8 +1153,10 @@
         state.timerStartedAt = now;
         showToast('Workout timer started ⚡');
       }
+      timerJustToggled = true;
       saveState();
       render();
+      timerJustToggled = false;
     }
 
     let countdownTimer = null;
@@ -2665,7 +2709,7 @@
       const safeNote = escapeHtml(ex.note || '');
 
       return `
-        <div id="card-${ex.id}" class="card-expand rounded-2xl bg-[var(--card)] border ${isExpanded ? expandBorder : done ? 'border-[var(--success)]/45 bg-[var(--success)]/[0.03]' : 'border-[var(--border)]'} overflow-hidden">
+        <div id="card-${ex.id}" class="cv-card card-expand rounded-2xl bg-[var(--card)] border ${isExpanded ? expandBorder : done ? 'border-[var(--success)]/45 bg-[var(--success)]/[0.03]' : 'border-[var(--border)]'} overflow-hidden">
           <div onclick="toggleExpand('${ex.id}')" class="w-full px-4 py-3.5 text-left flex flex-col gap-2 cursor-pointer">
             <div class="flex items-start justify-between gap-2.5">
               <div class="flex items-start gap-2.5 min-w-0 flex-1">
@@ -2784,8 +2828,10 @@
                 <label class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]">Note</label>
                 <input
                   type="text"
+                  enterkeyhint="done"
                   value="${safeNote}"
                   placeholder="Machine pin, grip, bar type..."
+                  onkeydown="if(event.key==='Enter'){this.blur();}"
                   oninput="updateNote('${dayKey}', '${ex.id}', this.value)"
                   class="w-full h-11 px-3 rounded-xl bg-[var(--card)] border border-[var(--border)] text-[16px] text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-[var(--primary)]"
                 />
@@ -2816,15 +2862,17 @@
       const rot = ROTATION_LABELS[state.rotationIndex];
       const rank = getCurrentRoyalRank(getCompletedWeeks()).current;
 
+      const isPausedSticky = isSessionStarted() && !state.timerRunning;
+
       return `
-        <header class="mb-4 space-y-3">
+        <header class="mb-3">
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0 flex-1">
               <div class="text-xs font-medium text-[var(--muted-foreground)] truncate">${rot.week} (${rot.slot}) · Next: <span class="${state.nextDay === 'lower' ? 'text-rose-500' : 'text-emerald-500'} font-semibold">${state.workouts[state.nextDay].title}</span></div>
               <h1 class="text-xl font-bold tracking-tight mt-0.5 truncate">Živilė's Gym Tracker 👑</h1>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <a href="https://open.spotify.com" target="_blank" rel="noopener noreferrer" title="Open Spotify" class="w-9 h-9 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center">
+              <a href="https://open.spotify.com" target="_blank" rel="noopener noreferrer" title="Open Spotify" aria-label="Open Spotify" class="w-9 h-9 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="#1DB954" aria-hidden="true">
                   <path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm4.586 14.424a.623.623 0 0 1-.857.207c-2.348-1.435-5.304-1.76-8.785-.964a.622.622 0 1 1-.277-1.215c3.809-.87 7.076-.496 9.712 1.115a.623.623 0 0 1 .207.857zm1.223-2.722a.78.78 0 0 1-1.072.257c-2.687-1.652-6.785-2.131-9.965-1.166a.78.78 0 0 1-.973-.519.781.781 0 0 1 .52-.972c3.632-1.102 8.147-.568 11.234 1.328a.78.78 0 0 1 .256 1.072zm.105-2.835C14.692 8.95 9.375 8.775 6.297 9.71a.937.937 0 1 1-.543-1.794c3.532-1.072 9.404-.865 13.115 1.338a.937.937 0 0 1-.955 1.613z"/>
                 </svg>
@@ -2834,35 +2882,51 @@
               </button>
             </div>
           </div>
+        </header>
 
-          <!-- Prominent Start the Exercise / Live Timer Card (Electric Gold + Lightning) -->
-          <div id="start-exercise-card" class="rounded-2xl transition-all">
-            ${!isSessionStarted() ? `
-              <button onclick="startWorkoutWithCountdown()" class="w-full p-4 rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-400 text-stone-950 shadow-md flex items-center justify-between gap-3 text-left border border-amber-300/60">
-                <div class="flex items-center gap-3">
-                  <span class="w-10 h-10 rounded-xl bg-stone-950/12 flex items-center justify-center text-xl">⚡</span>
-                  <div>
-                    <div class="text-sm font-extrabold tracking-tight">Start the Exercise</div>
-                    <div class="text-xs text-stone-900/80 font-medium">Let's go, Živilė — ignite your session!</div>
-                  </div>
+        <!-- Prominent Start the Exercise / Live Timer Card (sticky when paused) -->
+        <div id="start-exercise-card" class="mb-3 rounded-2xl transition-all ${isPausedSticky ? 'sticky z-30' : ''}" ${isPausedSticky ? 'style="top: calc(0.5rem + env(safe-area-inset-top, 0px));"' : ''}>
+          ${!isSessionStarted() ? `
+            <button onclick="startWorkoutWithCountdown()" class="w-full p-4 rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-400 text-stone-950 shadow-md flex items-center justify-between gap-3 text-left border border-amber-300/60">
+              <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-stone-950/12 flex items-center justify-center text-xl">⚡</span>
+                <div>
+                  <div class="text-sm font-extrabold tracking-tight">Start the Exercise</div>
+                  <div class="text-xs text-stone-900/80 font-medium">Let's go, Živilė — ignite your session!</div>
                 </div>
-                <span class="px-2.5 py-1 rounded-lg bg-stone-950/12 text-xs font-mono font-bold">00:00</span>
-              </button>
-            ` : `
-              <div class="px-4 py-3 rounded-2xl bg-[var(--card)] border-2 ${state.timerRunning ? 'border-amber-400/80 shadow-sm' : 'border-amber-400/35'} flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                  <span class="w-10 h-10 rounded-xl bg-amber-400/20 flex items-center justify-center text-xl ${state.timerRunning ? 'animate-pulse' : 'opacity-60'}">⚡</span>
-                  <div>
-                    <div class="text-[11px] font-bold uppercase tracking-wide text-amber-500">${state.timerRunning ? 'Power Mode Active' : 'Timer Paused'}</div>
-                    <div id="timer-display" class="text-lg font-extrabold font-mono tabular-nums leading-tight">${formatTimer(getElapsedSeconds())}</div>
-                  </div>
-                </div>
-                <button onclick="toggleWorkoutTimer()" class="px-3.5 py-2 rounded-xl text-xs font-bold border ${state.timerRunning ? 'bg-[var(--background)] border-[var(--border)] text-[var(--foreground)]' : 'bg-gradient-to-r from-amber-300 to-yellow-400 border-amber-300 text-stone-950'}">
-                  ${state.timerRunning ? '⏸ Pause' : '⚡ Resume'}
-                </button>
               </div>
-            `}
-          </div>
+              <span class="px-2.5 py-1 rounded-lg bg-stone-950/12 text-xs font-mono font-bold">00:00</span>
+            </button>
+          ` : state.timerRunning ? `
+            <div class="px-4 py-3 rounded-2xl bg-[var(--card)] border-2 border-amber-400/80 shadow-sm flex items-center justify-between gap-3 transition-all duration-300">
+              <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-amber-400/20 flex items-center justify-center text-xl ${timerJustToggled ? 'animate-icon-swap' : 'animate-pulse'}">⚡</span>
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wide text-amber-500">Power Mode Active</div>
+                  <div id="timer-display" class="text-lg font-extrabold font-mono tabular-nums leading-tight">${formatTimer(getElapsedSeconds())}</div>
+                </div>
+              </div>
+              <button onclick="toggleWorkoutTimer()" class="px-3.5 py-2 rounded-xl text-xs font-bold border bg-[var(--background)] border-[var(--border)] text-[var(--foreground)]">
+                ⏸ Pause
+              </button>
+            </div>
+          ` : `
+            <div class="px-4 py-3 rounded-2xl paused-flow-bg border-2 border-amber-400/70 text-stone-950 shadow-lg flex items-center justify-between gap-3 transition-all duration-300">
+              <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-stone-950/12 flex items-center justify-center text-xl ${timerJustToggled ? 'animate-icon-swap' : ''}">⏸️</span>
+                <div>
+                  <div class="text-[11px] font-extrabold uppercase tracking-wide text-stone-950/85">Timer Paused</div>
+                  <div id="timer-display" class="text-lg font-black font-mono tabular-nums leading-tight animate-pulse">${formatTimer(getElapsedSeconds())}</div>
+                </div>
+              </div>
+              <button onclick="toggleWorkoutTimer()" style="background: var(--paused-btn-bg); color: var(--paused-btn-fg);" class="px-3.5 py-2 rounded-xl text-xs font-extrabold shadow-sm border border-amber-400/40">
+                ▶ Resume
+              </button>
+            </div>
+          `}
+        </div>
+
+        <div class="mb-4 space-y-3">
 
           <!-- Cumulative 3-Workout-Week Royal Progress Strip -->
           <button onclick="setTab('crown')" class="w-full px-3.5 py-2.5 rounded-2xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-between gap-2 text-left transition-transform duration-150 active:scale-[0.985]">
@@ -2951,7 +3015,7 @@
               <div class="h-full rounded-full transition-all duration-300 ${stats.pct === 100 ? 'bg-[var(--success)]' : dayKey === 'lower' ? 'bg-rose-500' : 'bg-emerald-400'}" style="width: ${stats.pct}%"></div>
             </div>
           </div>
-        </header>
+        </div>
 
         ${(() => {
           const contentAnimClass = daySwitchAnim
@@ -3079,7 +3143,7 @@
                 const exDone = item.doneExercises ?? item.exercises.length;
                 const exTotal = item.totalExercises ?? item.exercises.length;
                 return `
-                  <div class="rounded-2xl bg-[var(--card)] border ${item.partial ? 'border-[var(--warning)]/40' : 'border-[var(--border)]'} overflow-hidden">
+                  <div class="cv-card rounded-2xl bg-[var(--card)] border ${item.partial ? 'border-[var(--warning)]/40' : 'border-[var(--border)]'} overflow-hidden">
                     <button onclick="toggleHistory('${item.id}')" class="w-full p-4 text-left flex items-center justify-between gap-3">
                       <div class="min-w-0">
                         <div class="flex items-center gap-1.5 flex-wrap">
@@ -3358,6 +3422,12 @@
 
       root.innerHTML = `<div id="tab-view-container" class="${tabAnimClass}">${body}</div>` + renderBottomNav();
       syncAllDoneBanner();
+      if (tabAnimClass) {
+        setTimeout(() => {
+          const tv = document.getElementById('tab-view-container');
+          if (tv) tv.classList.remove('animate-switch-right', 'animate-switch-left');
+        }, 380);
+      }
 
       if (warmupAnimFrom !== null) {
         const bar = document.getElementById('warmup-bar');
@@ -3449,6 +3519,23 @@
     window.addEventListener('online', flushSyncQueue);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') flushSyncQueue();
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const checks = [
+        ['parking-check-modal', closeParkingCheck],
+        ['confirm-early-modal', closeConfirmEarly],
+        ['confirm-action-modal', closeConfirmAction],
+        ['voucher-modal', closeVoucher]
+      ];
+      for (const [id, fn] of checks) {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden')) {
+          fn();
+          break;
+        }
+      }
     });
 
     try {
